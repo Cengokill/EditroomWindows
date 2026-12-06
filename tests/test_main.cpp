@@ -68,6 +68,15 @@ void testRoom(const std::string& filter) {
         CHECK(again.project.clips[0].grade->look == "Faded");
         CHECK(again.project.clips[0].grade->exposure == 0.25);
         CHECK(again.project.clips[0].transform.has_value() && *again.project.clips[0].transform == tf);
+        {
+            // A file with absurd values (hand-edited) is brought back inside the inspector's ranges.
+            auto wild = doc;
+            wild.project.clips[0].transform->scale = 1e9;
+            wild.project.clips[0].transform->x = -1e9;
+            wild.project.clips[0].transform->rotation = 1000;
+            auto clamped = editroom::readRoom(editroom::writeRoom(wild)).project.clips[0].transform;
+            CHECK(clamped.has_value() && clamped->scale == editroom::ClipTransform::scaleMax && clamped->x == -10 && clamped->rotation == 360);
+        }
         CHECK(again.project.hdr == false);
         CHECK(again.project.videoTracks[0].id == doc.project.videoTracks[0].id);
     }
@@ -206,6 +215,49 @@ void testCompose(const std::string& filter) {
         turned.clips[0].transform->rotation = 0;
         auto straight = compositor.render(turned, 0.2, 160, 90, none);
         CHECK(straight.pixel(10, 45)[0] > 250);
+    }
+    // Direction: a red block left of the centre of a blue picture. Clockwise turns carry it up, anticlockwise down.
+    {
+        editroom::Project p;
+        editroom::MediaAsset asset;
+        asset.kind = editroom::MediaKind::video;
+        asset.duration = 1;
+        asset.width = 160;
+        asset.height = 90;
+        p.assets = {asset};
+        editroom::Clip video;
+        video.kind = editroom::ClipKind::video;
+        video.trackID = p.videoTracks[0].id;
+        video.assetID = asset.id;
+        video.start = 0;
+        video.duration = 1;
+        p.clips = {video};
+        editroom::Frame picture;
+        picture.width = 160;
+        picture.height = 90;
+        picture.rgba.assign(160 * 90 * 4, 255);
+        for (int y = 0; y < 90; ++y)
+            for (int x = 0; x < 160; ++x) {
+                uint8_t* px = picture.pixel(x, y);
+                bool block = x >= 40 && x < 60 && y >= 35 && y < 55;
+                px[0] = block ? 255 : 0;
+                px[1] = 0;
+                px[2] = block ? 0 : 255;
+            }
+        auto lookup = [&](const editroom::MediaAsset&, double) { return picture; };
+        auto redAt = [&](double degrees, int x, int y) {
+            editroom::ClipTransform tf;
+            tf.rotation = degrees;
+            p.clips[0].transform = tf;
+            auto f = compositor.render(p, 0.2, 160, 90, lookup);
+            return f.pixel(x, y)[0] > 200 && f.pixel(x, y)[2] < 60;
+        };
+        CHECK(redAt(0, 50, 45));
+        CHECK(redAt(90, 80, 15));
+        CHECK(!redAt(90, 80, 75));
+        CHECK(redAt(-90, 80, 75));
+        CHECK(!redAt(-90, 80, 15));
+        CHECK(redAt(45, 59, 24));  // not a quarter turn: exercises the bilinear sampling
     }
     auto fitted = editroom::fitContain(src, 200, 100, 0, 0, 0);
     CHECK(fitted.pixel(0, 50)[0] == 0);

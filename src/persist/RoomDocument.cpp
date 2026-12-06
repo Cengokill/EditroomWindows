@@ -208,15 +208,18 @@ Clip clipOf(const json& j) {
     if (j.contains("transform") && j["transform"].is_object()) {
         const json& t = j["transform"];
         ClipTransform tf;
-        tf.scale = getOr(t, "scale", 1.0);
-        tf.x = getOr(t, "x", 0.0);
-        tf.y = getOr(t, "y", 0.0);
-        tf.rotation = getOr(t, "rotation", 0.0);
+        // A hand-edited file must not drive the compositor outside what the inspector allows.
+        tf.scale = clampd(getOr(t, "scale", 1.0), ClipTransform::scaleMin, ClipTransform::scaleMax);
+        tf.x = clampd(getOr(t, "x", 0.0), -10, 10);
+        tf.y = clampd(getOr(t, "y", 0.0), -10, 10);
+        tf.rotation = clampd(getOr(t, "rotation", 0.0), -360, 360);
         auto axis = [&](const char* key) -> std::optional<AxisMove> {
             if (!t.contains(key) || !t[key].is_object()) return std::nullopt;
-            return AxisMove{getOr(t[key], "from", 0.0), getOr(t[key], "to", 0.0)};
+            return AxisMove{clampd(getOr(t[key], "from", 0.0), -10, 10), clampd(getOr(t[key], "to", 0.0), -10, 10)};
         };
-        if (t.contains("zoom") && t["zoom"].is_object()) tf.zoom = ZoomMove{getOr(t["zoom"], "from", 1.0), getOr(t["zoom"], "to", 1.0)};
+        if (t.contains("zoom") && t["zoom"].is_object())
+            tf.zoom = ZoomMove{clampd(getOr(t["zoom"], "from", 1.0), ClipTransform::scaleMin, ClipTransform::scaleMax),
+                               clampd(getOr(t["zoom"], "to", 1.0), ClipTransform::scaleMin, ClipTransform::scaleMax)};
         tf.xMove = axis("xMove");
         tf.yMove = axis("yMove");
         c.transform = tf;

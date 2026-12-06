@@ -192,14 +192,18 @@ Frame CpuCompositor::render(const Project& project, double t, int width, int hei
                         int x1 = std::min(width - 1, x0 + 1), y1 = std::min(height - 1, y0 + 1);
                         x0 = std::max(0, x0);
                         y0 = std::max(0, y0);
-                        const uint8_t* p00 = picture.pixel(x0, y0);
-                        const uint8_t* p10 = picture.pixel(x1, y0);
-                        const uint8_t* p01 = picture.pixel(x0, y1);
-                        const uint8_t* p11 = picture.pixel(x1, y1);
-                        for (int k = 0; k < 4; ++k) {
-                            double top = p00[k] + (p10[k] - p00[k]) * fx, bottom = p01[k] + (p11[k] - p01[k]) * fx;
-                            to[k] = (uint8_t)std::lround(top + (bottom - top) * fy);
+                        const uint8_t* px[4] = {picture.pixel(x0, y0), picture.pixel(x1, y0), picture.pixel(x0, y1), picture.pixel(x1, y1)};
+                        const double wt[4] = {(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy};
+                        // Weighted by alpha, so the transparent bands around a letterboxed picture do not darken its edges.
+                        double sum[3] = {0, 0, 0}, alpha = 0;
+                        for (int i = 0; i < 4; ++i) {
+                            const double w = wt[i] * px[i][3];
+                            for (int k = 0; k < 3; ++k) sum[k] += px[i][k] * w;
+                            alpha += w;
                         }
+                        if (alpha <= 0) continue;
+                        for (int k = 0; k < 3; ++k) to[k] = (uint8_t)std::lround(sum[k] / alpha);
+                        to[3] = (uint8_t)std::lround(alpha);
                     }
                 }
             } else

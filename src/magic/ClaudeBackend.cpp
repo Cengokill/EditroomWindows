@@ -171,7 +171,7 @@ MagicResult applyClaudeAnswer(Project& p, const ClaudeRequest& request, const st
                 } else {
                     Clip& c = p.clips[p.indexOf(*id)];
                     if (name == "set_rotation") {
-                        if (!c.isTransformable()) ok = false;
+                        if (!c.isTransformable() || !in.contains("degrees") || !in["degrees"].is_number()) ok = false;
                         else {
                             if (!c.transform) c.transform = ClipTransform{};
                             c.transform->rotation = clampd(in.value("degrees", 0.0), -360, 360);
