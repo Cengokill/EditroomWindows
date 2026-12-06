@@ -303,8 +303,8 @@ QWidget* InspectorPanel::section(const QString& title, QWidget* body, const Sect
         head->addWidget(m);
     }
     v->addLayout(head);
+    v->addWidget(body);  // parent first: showing a parentless body flashes it as a top-level window
     body->setVisible(!collapsed);
-    v->addWidget(body);
     connect(toggle, &QAbstractButton::clicked, this, [toggle, body, title, startCollapsed] {
         bool show = !toggle->isOpen();
         toggle->setOpen(show, true);
