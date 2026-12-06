@@ -113,6 +113,9 @@ void MainWindow::wire() {
     connect(&s, &AppSettings::changed, this, [this] {
         applyShortcuts();
         syncChecks();
+        // The two pills carry a fixed icon colour (it follows their fill, not the palette): re-tint after a theme change.
+        magicButton_->setIcon(Icons::icon(Glyph::Magic, magicButtonText()));
+        exportButton_->setIcon(Icons::icon(Glyph::Export, exportButtonText()));
         updateMagic();
         updateTabs();
         if (viewer_) viewer_->setScrubAudio(AppSettings::instance().scrubAudio);

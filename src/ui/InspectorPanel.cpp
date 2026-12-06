@@ -127,6 +127,10 @@ InspectorPanel::InspectorPanel(QWidget* parent) : QWidget(parent) {
     scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll_->setFrameShape(QFrame::NoFrame);
     root->addWidget(scroll_);
+    // Labels and section frames bake the palette colours when built: rebuild them when the theme changes.
+    connect(&AppSettings::instance(), &AppSettings::changed, this, [this] {
+        if (themePalette().panel != builtPanel_) rebuild();
+    });
 }
 
 void InspectorPanel::setDoc(EditorDoc* doc) {
@@ -179,6 +183,7 @@ QString InspectorPanel::signature() const {
 void InspectorPanel::rebuild() {
     if (!doc_) return;
     signature_ = signature();
+    builtPanel_ = themePalette().panel;
     // A section appearing (first rotation, an effect added...) rebuilds the panel: stay where the user had scrolled.
     QString selectionKey = doc_->selection.empty() ? (doc_->captionsSelected ? "captions" : "sequence") : QString();
     for (const Uuid& id : doc_->selection) selectionKey += QString::fromStdString(id.str()) + ",";

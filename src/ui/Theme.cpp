@@ -15,8 +15,6 @@
 namespace editroom {
 namespace {
 
-Palette g_palette;
-
 Palette dark() {
     return {QColor("#0A0A0A"), QColor("#121212"), QColor("#181818"), QColor("#1C1C1C"), QColor("#2C2C2C"), QColor("#F2F2F0"), QColor("#9A9A96"),
             QColor("#0A84FF"), QColor("#262626"), QColor("#0D0D0D"), QColor("#2F5D8A"), QColor("#2E7A5B"), QColor("#8A5FBF"), QColor("#8A6B2F")};
@@ -34,13 +32,11 @@ Palette light() {
             QColor("#007AFF"), QColor("#E2E2DE"), QColor("#E4E4E0"), QColor("#7FA8D6"), QColor("#7FC4A4"), QColor("#B99AE0"), QColor("#D9B873")};
 }
 
+Palette g_palette = dark();
+
 }  // namespace
 
-const Palette& themePalette() {
-    static bool init = (g_palette = dark(), true);
-    (void)init;
-    return g_palette;
-}
+const Palette& themePalette() { return g_palette; }
 
 namespace {
 QString g_chevDown, g_chevUp;
@@ -152,6 +148,7 @@ QAbstractSpinBox::down-button { subcontrol-origin: border; subcontrol-position: 
 QAbstractSpinBox::up-arrow { image: url(@CHEV_UP@); width: 8px; height: 8px; }
 QAbstractSpinBox::down-arrow { image: url(@CHEV_DOWN@); width: 8px; height: 8px; }
 QListWidget, QTreeWidget, QListView, QScrollArea { background: %2; border: none; outline: 0; }
+QScrollArea > QWidget, QScrollArea > QWidget > QWidget { background: transparent; }
 QListWidget::item { padding: 3px; border-radius: 4px; }
 QListWidget::item:selected { background: %9; border: 1px solid %8; color: %6; }
 QListWidget::item:hover { background: %9; }
@@ -193,8 +190,8 @@ QStatusBar { background: %2; color: %7; border-top: 1px solid %5; }
         .replace("@PBGH@", rgba(p.accent, 0.36)).replace("@PBGP@", rgba(p.accent, 0.46))
         .replace("@PFG@", c(light ? p.accent.darker(125) : p.accent.lighter(150)))
         // Top-right buttons, as on the Mac: Magic is a neutral grey pill, Export the inverse (light on a dark theme, dark on a light one).
-        .replace("@MBG@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.07 : 0.13))
-        .replace("@MBD@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.08 : 0.10))
+        .replace("@MBG@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.08 : 0.13))
+        .replace("@MBD@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.14 : 0.10))
         .replace("@MBGH@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.11 : 0.20))
         .replace("@MBGP@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.16 : 0.27))
         .replace("@MFG@", c(magicButtonText()))
