@@ -116,6 +116,19 @@ private:
     double x_ = 0, y_ = 0;
 };
 
+
+// A colour well: a small rounded square (34 x 20) filled with the colour, like the Compositor Windows colour well.
+QPushButton* makeColorWell() {
+    auto* well = new QPushButton;
+    well->setFixedSize(34, 20);
+    well->setCursor(Qt::PointingHandCursor);
+    return well;
+}
+void paintColorWell(QPushButton* well, const QColor& c) {
+    well->setStyleSheet(QString("QPushButton{background:%1;border:1.5px solid %2;border-radius:4px;padding:0;min-width:0;min-height:0;}")
+                            .arg(c.name(), themePalette().dim.name()));
+}
+
 }  // namespace
 
 InspectorPanel::InspectorPanel(QWidget* parent) : QWidget(parent) {
@@ -127,6 +140,10 @@ InspectorPanel::InspectorPanel(QWidget* parent) : QWidget(parent) {
     scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll_->setFrameShape(QFrame::NoFrame);
     root->addWidget(scroll_);
+    // Labels and section frames bake the palette colours when built: rebuild them when the theme changes.
+    connect(&AppSettings::instance(), &AppSettings::changed, this, [this] {
+        if (themePalette().panel != builtPanel_) rebuild();
+    });
 }
 
 void InspectorPanel::setDoc(EditorDoc* doc) {
@@ -179,6 +196,7 @@ QString InspectorPanel::signature() const {
 void InspectorPanel::rebuild() {
     if (!doc_) return;
     signature_ = signature();
+    builtPanel_ = themePalette().panel;
     // A section appearing (first rotation, an effect added...) rebuilds the panel: stay where the user had scrolled.
     QString selectionKey = doc_->selection.empty() ? (doc_->captionsSelected ? "captions" : "sequence") : QString();
     for (const Uuid& id : doc_->selection) selectionKey += QString::fromStdString(id.str()) + ",";
@@ -298,8 +316,8 @@ QWidget* InspectorPanel::section(const QString& title, QWidget* body, const Sect
         head->addWidget(m);
     }
     v->addLayout(head);
+    v->addWidget(body);  // parent first: showing a parentless body flashes it as a top-level window
     body->setVisible(!collapsed);
-    v->addWidget(body);
     connect(toggle, &QAbstractButton::clicked, this, [toggle, body, title, startCollapsed] {
         bool show = !toggle->isOpen();
         toggle->setOpen(show, true);
@@ -416,13 +434,11 @@ QWidget* InspectorPanel::color(const QString& label, std::function<Rgba(const Cl
     auto* l = new QLabel(label);
     l->setFixedWidth(84);
     l->setStyleSheet(QString("color:%1;").arg(themePalette().dim.name()));
-    auto* button = new QPushButton;
-    button->setFixedHeight(22);
+    auto* button = makeColorWell();
     h->addWidget(l);
-    h->addWidget(button, 1);
-    auto paintSwatch = [button](const Rgba& c) {
-        button->setStyleSheet(QString("QPushButton{background:%1;border:1px solid #666;border-radius:4px;}").arg(toQ(c).name()));
-    };
+    h->addWidget(button);
+    h->addStretch(1);
+    auto paintSwatch = [button](const Rgba& c) { paintColorWell(button, toQ(c)); };
     connect(button, &QPushButton::clicked, this, [=] {
         const Clip* c = sourceClip(src);
         if (!c) return;

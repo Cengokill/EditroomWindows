@@ -48,17 +48,17 @@ QWidget* InspectorPanel::projColor(const QString& label, std::function<Rgba(cons
     auto* l = new QLabel(label);
     l->setFixedWidth(84);
     l->setStyleSheet(QString("color:%1;").arg(themePalette().dim.name()));
-    auto* button = new QPushButton;
-    button->setFixedHeight(22);
+    auto* button = makeColorWell();
     h->addWidget(l);
-    h->addWidget(button, 1);
+    h->addWidget(button);
+    h->addStretch(1);
     connect(button, &QPushButton::clicked, this, [=] {
         QColor chosen = QColorDialog::getColor(toQ(get(doc_->project())), this, label);
         if (!chosen.isValid()) return;
         Rgba rgba = fromQ(chosen);
         doc_->edit([&](Project& p) { set(p, rgba); });
     });
-    refreshers_.push_back([=] { button->setStyleSheet(QString("QPushButton{background:%1;border:1px solid #666;border-radius:4px;}").arg(toQ(get(doc_->project())).name())); });
+    refreshers_.push_back([=] { paintColorWell(button, toQ(get(doc_->project()))); });
     return row;
 }
 
