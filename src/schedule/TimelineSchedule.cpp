@@ -40,6 +40,7 @@ bool occludesCanvas(const Clip& clip, double opacity, double t) {
     if (opacity < 0.999 || clip.mask || clip.greenScreen || clip.dropShadow) return false;
     if (clip.transform && !clip.transform->isIdentity()) {
         auto tf = clip.transform->at(t - clip.start, clip.duration);
+        if (std::abs(tf.rotation) > 1e-9) return false;  // a rotated picture leaves the corners of the canvas uncovered
         if (tf.scale < 1 - 1e-4) return false;
         double margin = (tf.scale - 1) / 2;
         if (std::abs(tf.x) > margin + 1e-4 || std::abs(tf.y) > margin + 1e-4) return false;

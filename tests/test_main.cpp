@@ -55,12 +55,19 @@ void testRoom(const std::string& filter) {
         grade.look = "Faded";
         grade.exposure = 0.25;
         clip.grade = grade;
+        editroom::ClipTransform tf;
+        tf.scale = 1.5;
+        tf.x = 0.1;
+        tf.rotation = -90;
+        tf.zoom = editroom::ZoomMove{1.5, 2.0};
+        clip.transform = tf;
         doc.project.clips.push_back(clip);
         doc.project.hdr = false;
         auto again = editroom::readRoom(editroom::writeRoom(doc));
         CHECK(again.project.clips.size() == 1);
         CHECK(again.project.clips[0].grade->look == "Faded");
         CHECK(again.project.clips[0].grade->exposure == 0.25);
+        CHECK(again.project.clips[0].transform.has_value() && *again.project.clips[0].transform == tf);
         CHECK(again.project.hdr == false);
         CHECK(again.project.videoTracks[0].id == doc.project.videoTracks[0].id);
     }
@@ -181,6 +188,24 @@ void testCompose(const std::string& filter) {
         src.rgba[i * 4] = 255;
         src.rgba[i * 4 + 1] = 255;
         src.rgba[i * 4 + 2] = 0;
+    }
+    // Rotation: a full-frame red solid turned 90 degrees becomes a centred portrait band.
+    {
+        editroom::Project turned;
+        editroom::Clip red = clip;
+        red.trackID = turned.videoTracks[0].id;
+        editroom::ClipTransform tf;
+        tf.rotation = 90;
+        red.transform = tf;
+        turned.clips = {red};
+        auto none = [](const editroom::MediaAsset&, double) { return editroom::Frame{}; };
+        auto r = compositor.render(turned, 0.2, 160, 90, none);
+        CHECK(r.pixel(80, 45)[0] > 250);   // centre stays covered
+        CHECK(r.pixel(80, 5)[0] > 250);    // inside the band, near the top
+        CHECK(r.pixel(10, 45)[0] == 0);    // left of the band: nothing
+        turned.clips[0].transform->rotation = 0;
+        auto straight = compositor.render(turned, 0.2, 160, 90, none);
+        CHECK(straight.pixel(10, 45)[0] > 250);
     }
     auto fitted = editroom::fitContain(src, 200, 100, 0, 0, 0);
     CHECK(fitted.pixel(0, 50)[0] == 0);

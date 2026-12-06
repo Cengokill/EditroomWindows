@@ -21,6 +21,7 @@ const char* kTools =
     "- {\"tool\":\"move_clip\",\"clip\":id,\"start\":seconds}\n"
     "- {\"tool\":\"trim_clip\",\"clip\":id,\"start\":seconds,\"end\":seconds}  either one optional\n"
     "- {\"tool\":\"set_fades\",\"clip\":id,\"fade_in\":seconds,\"fade_out\":seconds}\n"
+    "- {\"tool\":\"set_rotation\",\"clip\":id,\"degrees\":-360..360}  rotate the picture clockwise around its centre (0 = upright)\n"
     "- {\"tool\":\"set_marker\",\"time\":seconds,\"name\":str}\n";
 
 // The first balanced {...} in the text (Claude may wrap its answer in a code fence).
@@ -169,7 +170,14 @@ MagicResult applyClaudeAnswer(Project& p, const ClaudeRequest& request, const st
                     ok = p.trimClip(*id, s, e);
                 } else {
                     Clip& c = p.clips[p.indexOf(*id)];
-                    if (name == "set_volume") c.gainDB = clampd(in.value("db", 0.0), -60, 24);
+                    if (name == "set_rotation") {
+                        if (!c.isTransformable()) ok = false;
+                        else {
+                            if (!c.transform) c.transform = ClipTransform{};
+                            c.transform->rotation = clampd(in.value("degrees", 0.0), -360, 360);
+                            if (c.transform->isIdentity()) c.transform.reset();
+                        }
+                    } else if (name == "set_volume") c.gainDB = clampd(in.value("db", 0.0), -60, 24);
                     else if (name == "set_fades") {
                         c.fadeIn = std::max(0.0, in.value("fade_in", c.fadeIn));
                         c.fadeOut = std::max(0.0, in.value("fade_out", c.fadeOut));
