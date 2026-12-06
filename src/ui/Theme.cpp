@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QImage>
 #include <QPainter>
+#include <QPainterPath>
 #include <QStandardPaths>
 #include <QGuiApplication>
 #include <QStyleHints>
@@ -60,6 +61,43 @@ QString renderChevron(const QString& tag, double rotation, const QColor& color) 
     }
     return base + ".png";
 }
+
+// Check box indicator for the stylesheet `image:` rules: a field-coloured rounded square, filled with the accent and
+// ticked in white when checked (same drawing as the Compositor Windows check box). 1x, @2x and @3x files.
+QString g_cb[5];  // off, off hovered, on, off disabled, on disabled
+QString renderCheckBox(bool checked, bool hovered, bool enabled, const Palette& pal) {
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/editroom-ui";
+    QDir().mkpath(dir);
+    const QString base = QString("%1/cb-%2-%3-%4%5%6").arg(dir, pal.accent.name().mid(1), pal.field.name().mid(1)).arg(checked).arg(hovered).arg(enabled);
+    for (int scale : {1, 2, 3}) {
+        const int px = 16 * scale;
+        QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QPainter p(&img);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.scale(scale, scale);
+        const QRectF box = QRectF(0, 0, 16, 16).adjusted(.5, .5, -.5, -.5);
+        if (checked) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(enabled ? pal.accent : pal.border);
+            p.drawRoundedRect(box, 4, 4);
+            QPainterPath mark;
+            mark.moveTo(box.left() + box.width() * .26, box.top() + box.height() * .54);
+            mark.lineTo(box.left() + box.width() * .43, box.top() + box.height() * .70);
+            mark.lineTo(box.left() + box.width() * .75, box.top() + box.height() * .30);
+            p.setPen(QPen(enabled ? QColor(Qt::white) : pal.dim, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.setBrush(Qt::NoBrush);
+            p.drawPath(mark);
+        } else {
+            p.setPen(QPen(hovered && enabled ? pal.dim : pal.border, 1));
+            p.setBrush(enabled ? pal.field : pal.panel);
+            p.drawRoundedRect(box, 4, 4);
+        }
+        p.end();
+        img.save(scale == 1 ? base + ".png" : QString("%1@%2x.png").arg(base).arg(scale));
+    }
+    return base + ".png";
+}
 }  // namespace
 
 void applyTheme(const QString& name) {
@@ -71,6 +109,11 @@ void applyTheme(const QString& name) {
     else g_palette = dark();
     g_chevDown = renderChevron("chev-down", 90, g_palette.dim);
     g_chevUp = renderChevron("chev-up", -90, g_palette.dim);
+    g_cb[0] = renderCheckBox(false, false, true, g_palette);
+    g_cb[1] = renderCheckBox(false, true, true, g_palette);
+    g_cb[2] = renderCheckBox(true, false, true, g_palette);
+    g_cb[3] = renderCheckBox(false, false, false, g_palette);
+    g_cb[4] = renderCheckBox(true, false, false, g_palette);
     qApp->setStyleSheet(themeStyleSheet());
 }
 
@@ -153,8 +196,12 @@ QListWidget::item { padding: 3px; border-radius: 4px; }
 QListWidget::item:selected { background: %9; border: 1px solid %8; color: %6; }
 QListWidget::item:hover { background: %9; }
 QCheckBox, QRadioButton, QLabel { background: transparent; }
-QCheckBox::indicator { width: 15px; height: 15px; border: 1px solid %5; border-radius: 3px; background: %4; }
-QCheckBox::indicator:checked { background: %8; border-color: %8; }
+QCheckBox { spacing: 7px; }
+QCheckBox::indicator { width: 16px; height: 16px; image: url(@CB_OFF@); }
+QCheckBox::indicator:hover { image: url(@CB_OFF_H@); }
+QCheckBox::indicator:checked { image: url(@CB_ON@); }
+QCheckBox::indicator:disabled { image: url(@CB_OFF_D@); }
+QCheckBox::indicator:checked:disabled { image: url(@CB_ON_D@); }
 QSlider::groove:horizontal { height: 4px; background: %5; border-radius: 2px; }
 QSlider::handle:horizontal { background: %6; width: 12px; height: 12px; margin: -4px 0; border-radius: 6px; }
 QSlider::sub-page:horizontal { background: %8; border-radius: 2px; }
@@ -201,7 +248,10 @@ QStatusBar { background: %2; color: %7; border-top: 1px solid %5; }
         .replace("@GI@", rgba(p.text, 0.08)).replace("@GIB@", rgba(p.text, 0.10))
         .replace("@GIH@", rgba(p.text, 0.15)).replace("@GIP@", rgba(p.text, 0.22))
         .replace("@CHEV_DOWN@", g_chevDown.replace('\\', '/'))
-        .replace("@CHEV_UP@", g_chevUp.replace('\\', '/'));
+        .replace("@CHEV_UP@", g_chevUp.replace('\\', '/'))
+        .replace("@CB_OFF@", g_cb[0].replace('\\', '/')).replace("@CB_OFF_H@", g_cb[1].replace('\\', '/'))
+        .replace("@CB_ON@", g_cb[2].replace('\\', '/')).replace("@CB_OFF_D@", g_cb[3].replace('\\', '/'))
+        .replace("@CB_ON_D@", g_cb[4].replace('\\', '/'));
 }
 
 QString formatTimecode(double seconds, double fps, bool smpte) {

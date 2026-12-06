@@ -116,6 +116,19 @@ private:
     double x_ = 0, y_ = 0;
 };
 
+
+// A colour well: a small rounded square (34 x 20) filled with the colour, like the Compositor Windows colour well.
+QPushButton* makeColorWell() {
+    auto* well = new QPushButton;
+    well->setFixedSize(34, 20);
+    well->setCursor(Qt::PointingHandCursor);
+    return well;
+}
+void paintColorWell(QPushButton* well, const QColor& c) {
+    well->setStyleSheet(QString("QPushButton{background:%1;border:1.5px solid %2;border-radius:4px;padding:0;min-width:0;min-height:0;}")
+                            .arg(c.name(), themePalette().dim.name()));
+}
+
 }  // namespace
 
 InspectorPanel::InspectorPanel(QWidget* parent) : QWidget(parent) {
@@ -421,13 +434,11 @@ QWidget* InspectorPanel::color(const QString& label, std::function<Rgba(const Cl
     auto* l = new QLabel(label);
     l->setFixedWidth(84);
     l->setStyleSheet(QString("color:%1;").arg(themePalette().dim.name()));
-    auto* button = new QPushButton;
-    button->setFixedHeight(22);
+    auto* button = makeColorWell();
     h->addWidget(l);
-    h->addWidget(button, 1);
-    auto paintSwatch = [button](const Rgba& c) {
-        button->setStyleSheet(QString("QPushButton{background:%1;border:1px solid #666;border-radius:4px;}").arg(toQ(c).name()));
-    };
+    h->addWidget(button);
+    h->addStretch(1);
+    auto paintSwatch = [button](const Rgba& c) { paintColorWell(button, toQ(c)); };
     connect(button, &QPushButton::clicked, this, [=] {
         const Clip* c = sourceClip(src);
         if (!c) return;
