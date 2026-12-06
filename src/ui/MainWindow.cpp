@@ -271,7 +271,7 @@ void MainWindow::buildLayout() {
     h->addWidget(pill_);
     magicButton_ = new QPushButton("Magic");
     magicButton_->setObjectName("magic");
-    magicButton_->setIcon(Icons::icon(Glyph::Magic, themeIsLight() ? systemColors().indigo.darker(115) : systemColors().indigo.lighter(160)));
+    magicButton_->setIcon(Icons::icon(Glyph::Magic, magicButtonText()));
     magicButton_->setIconSize(QSize(16, 16));
     magicButton_->setFixedHeight(30);
     magicButton_->setToolTip("Magic (Ctrl+M)");
@@ -279,7 +279,7 @@ void MainWindow::buildLayout() {
     h->addWidget(magicButton_);
     exportButton_ = new QPushButton("Export");
     exportButton_->setObjectName("primary");
-    exportButton_->setIcon(Icons::icon(Glyph::Export, themeIsLight() ? themePalette().accent.darker(125) : themePalette().accent.lighter(150)));
+    exportButton_->setIcon(Icons::icon(Glyph::Export, exportButtonText()));
     exportButton_->setIconSize(QSize(16, 16));
     exportButton_->setFixedHeight(30);
     exportButton_->setToolTip("Export (Ctrl+E)");

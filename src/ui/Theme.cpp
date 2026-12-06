@@ -78,6 +78,9 @@ void applyTheme(const QString& name) {
     qApp->setStyleSheet(themeStyleSheet());
 }
 
+QColor magicButtonText() { return themeIsLight() ? QColor("#1C1C1E") : QColor("#F5F5F7"); }
+QColor exportButtonText() { return themeIsLight() ? QColor("#F5F5F7") : QColor("#1C1C1E"); }
+
 QString themeStyleSheet() {
     const Palette& p = g_palette;
     auto c = [](const QColor& col) { return col.name(); };
@@ -110,9 +113,12 @@ QPushButton { min-width: 64px; min-height: 22px; }
 QPushButton:focus, QToolButton:focus { border: 1px solid %8; }
 QPushButton:checked, QToolButton:checked { background: %14; border: 1px solid %8; color: %8; }
 QPushButton:checked:hover, QToolButton:checked:hover { background: %15; }
-QPushButton#primary, QPushButton:default { background: @PBG@; border: 1px solid @PBD@; color: @PFG@; font-weight: 600; padding: 4px 14px; border-radius: 15px; }
-QPushButton#primary:hover, QPushButton:default:hover { background: @PBGH@; }
-QPushButton#primary:pressed, QPushButton:default:pressed { background: @PBGP@; }
+QPushButton:default { background: @PBG@; border: 1px solid @PBD@; color: @PFG@; font-weight: 600; padding: 4px 14px; border-radius: 15px; }
+QPushButton:default:hover { background: @PBGH@; }
+QPushButton:default:pressed { background: @PBGP@; }
+QPushButton#primary { background: @EBG@; border: 1px solid @EBD@; color: @EFG@; font-weight: 600; padding: 4px 14px; border-radius: 15px; }
+QPushButton#primary:hover { background: @EBGH@; }
+QPushButton#primary:pressed { background: @EBGP@; }
 QPushButton#primary:disabled { background: %3; border-color: %5; color: %7; }
 QPushButton#magic { background: @MBG@; border: 1px solid @MBD@; color: @MFG@; font-weight: 600; padding: 4px 14px; border-radius: 15px; }
 QPushButton#magic:hover { background: @MBGH@; }
@@ -186,9 +192,15 @@ QStatusBar { background: %2; color: %7; border-top: 1px solid %5; }
         .replace("@PBG@", rgba(p.accent, 0.26)).replace("@PBD@", rgba(p.accent, 0.55))
         .replace("@PBGH@", rgba(p.accent, 0.36)).replace("@PBGP@", rgba(p.accent, 0.46))
         .replace("@PFG@", c(light ? p.accent.darker(125) : p.accent.lighter(150)))
-        .replace("@MBG@", rgba(sys.indigo, 0.26)).replace("@MBD@", rgba(sys.indigo, 0.55))
-        .replace("@MBGH@", rgba(sys.indigo, 0.36)).replace("@MBGP@", rgba(sys.indigo, 0.46))
-        .replace("@MFG@", c(light ? sys.indigo.darker(115) : sys.indigo.lighter(160)))
+        // Top-right buttons, as on the Mac: Magic is a neutral grey pill, Export the inverse (light on a dark theme, dark on a light one).
+        .replace("@MBG@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.07 : 0.13))
+        .replace("@MBD@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.08 : 0.10))
+        .replace("@MBGH@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.11 : 0.20))
+        .replace("@MBGP@", rgba(light ? QColor(0, 0, 0) : QColor(255, 255, 255), light ? 0.16 : 0.27))
+        .replace("@MFG@", c(magicButtonText()))
+        .replace("@EBG@", light ? "#1C1C1E" : "#F2F2F4").replace("@EBD@", light ? "#000000" : "#FFFFFF")
+        .replace("@EBGH@", light ? "#3A3A3C" : "#FFFFFF").replace("@EBGP@", light ? "#000000" : "#D4D4D8")
+        .replace("@EFG@", c(exportButtonText()))
         .replace("@GI@", rgba(p.text, 0.08)).replace("@GIB@", rgba(p.text, 0.10))
         .replace("@GIH@", rgba(p.text, 0.15)).replace("@GIP@", rgba(p.text, 0.22))
         .replace("@CHEV_DOWN@", g_chevDown.replace('\\', '/'))
