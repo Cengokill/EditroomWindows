@@ -1,6 +1,6 @@
 # Editroom pour Windows
 
-![Editroom pour Windows : bibliothèque, aperçu 4K, inspecteur et table de montage](docs/screenshot-windows.png)
+![Editroom pour Windows sur le thème sombre : bibliothèque, aperçu, inspecteur et table de montage](docs/screenshot-windows.png)
 
 > **Version Windows d’Editroom.** Editroom est un monteur vidéo créé pour **macOS** par Robbie ([robbietilton](https://github.com/robbietilton)) : [robbietilton/Editroom](https://github.com/robbietilton/Editroom). Ce dépôt en est le portage Windows, réécrit en C++20 avec Qt, FFmpeg, Direct3D 11 et WASAPI. Ce n’est pas un fork Git : le code Swift n’a pas été repris, mais la version macOS reste la référence du montage et du format de projet `.room`. Tout le mérite du concept et du design revient à Robbie.
 
