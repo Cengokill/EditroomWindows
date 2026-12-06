@@ -68,7 +68,9 @@ QString g_cb[5];  // off, off hovered, on, off disabled, on disabled
 QString renderCheckBox(bool checked, bool hovered, bool enabled, const Palette& pal) {
     QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/editroom-ui";
     QDir().mkpath(dir);
-    const QString base = QString("%1/cb-%2-%3-%4%5%6").arg(dir, pal.accent.name().mid(1), pal.field.name().mid(1)).arg(checked).arg(hovered).arg(enabled);
+    // Every colour the drawing uses is part of the name: a path is also the key of Qt's pixmap cache.
+    const QString colours = pal.accent.name().mid(1) + pal.field.name().mid(1) + pal.border.name().mid(1) + pal.dim.name().mid(1) + pal.panel.name().mid(1);
+    const QString base = QString("%1/cb-%2-%3%4%5").arg(dir, colours).arg(checked).arg(hovered).arg(enabled);
     for (int scale : {1, 2, 3}) {
         const int px = 16 * scale;
         QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
