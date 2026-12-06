@@ -1,0 +1,9 @@
+<RCC><qresource prefix="/">
+  <file alias="icons/editroom-16.png">icons/editroom-16.png</file>
+  <file alias="icons/editroom-24.png">icons/editroom-24.png</file>
+  <file alias="icons/editroom-32.png">icons/editroom-32.png</file>
+  <file alias="icons/editroom-48.png">icons/editroom-48.png</file>
+  <file alias="icons/editroom-64.png">icons/editroom-64.png</file>
+  <file alias="icons/editroom-128.png">icons/editroom-128.png</file>
+  <file alias="icons/editroom-256.png">icons/editroom-256.png</file>
+</qresource></RCC>

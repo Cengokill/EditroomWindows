@@ -1,0 +1,6 @@
+build/
+dependencies/downloads/
+dependencies/qt/
+dependencies/ffmpeg/
+*.user
+.vs/
