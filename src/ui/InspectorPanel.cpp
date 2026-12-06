@@ -23,6 +23,7 @@
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSet>
 #include <QSlider>
 #include <QSpinBox>
@@ -178,6 +179,11 @@ QString InspectorPanel::signature() const {
 void InspectorPanel::rebuild() {
     if (!doc_) return;
     signature_ = signature();
+    // A section appearing (first rotation, an effect added...) rebuilds the panel: stay where the user had scrolled.
+    QString selectionKey = doc_->selection.empty() ? (doc_->captionsSelected ? "captions" : "sequence") : QString();
+    for (const Uuid& id : doc_->selection) selectionKey += QString::fromStdString(id.str()) + ",";
+    const int keepScroll = selectionKey == lastSelectionKey_ ? scroll_->verticalScrollBar()->value() : 0;
+    lastSelectionKey_ = selectionKey;
     refreshers_.clear();
     QWidget* old = scroll_->takeWidget();
     if (old) old->deleteLater();
@@ -196,6 +202,12 @@ void InspectorPanel::rebuild() {
     building_ = false;
     scroll_->setWidget(content_);
     refreshValues();
+    if (keepScroll > 0) {
+        // The new content is laid out on the next event-loop turn: restore the position then (and now, if it already fits).
+        content_->resize(scroll_->viewport()->width(), content_->sizeHint().height());
+        scroll_->verticalScrollBar()->setValue(keepScroll);
+        QTimer::singleShot(0, this, [this, keepScroll] { scroll_->verticalScrollBar()->setValue(keepScroll); });
+    }
 }
 
 void InspectorPanel::refreshValues() {

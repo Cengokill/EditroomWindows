@@ -102,13 +102,14 @@ struct ZoomMove {
 
 struct ClipTransform {
     double scale = 1, x = 0, y = 0;
+    double rotation = 0;  // degrees, clockwise, around the centre of the picture (after scale, before the move)
     std::optional<ZoomMove> zoom;
     std::optional<AxisMove> xMove, yMove;
     bool isIdentity() const { return *this == ClipTransform{}; }
-    struct At { double scale, x, y; };
+    struct At { double scale, x, y, rotation; };
     At at(double localT, double length) const;
     friend bool operator==(const ClipTransform& a, const ClipTransform& b) {
-        return a.scale == b.scale && a.x == b.x && a.y == b.y && a.zoom == b.zoom && a.xMove == b.xMove && a.yMove == b.yMove;
+        return a.scale == b.scale && a.x == b.x && a.y == b.y && a.rotation == b.rotation && a.zoom == b.zoom && a.xMove == b.xMove && a.yMove == b.yMove;
     }
     static constexpr double scaleMin = 0.05, scaleMax = 10;
 };

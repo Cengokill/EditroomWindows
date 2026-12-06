@@ -205,6 +205,25 @@ Clip clipOf(const json& j) {
     if (j.contains("color")) c.color = rgba(j["color"]);
     if (j.contains("text")) c.text = textOf(j["text"]);
     if (j.contains("grade") && j["grade"].is_object()) c.grade = gradeOf(j["grade"]);
+    if (j.contains("transform") && j["transform"].is_object()) {
+        const json& t = j["transform"];
+        ClipTransform tf;
+        // A hand-edited file must not drive the compositor outside what the inspector allows.
+        tf.scale = clampd(getOr(t, "scale", 1.0), ClipTransform::scaleMin, ClipTransform::scaleMax);
+        tf.x = clampd(getOr(t, "x", 0.0), -10, 10);
+        tf.y = clampd(getOr(t, "y", 0.0), -10, 10);
+        tf.rotation = clampd(getOr(t, "rotation", 0.0), -360, 360);
+        auto axis = [&](const char* key) -> std::optional<AxisMove> {
+            if (!t.contains(key) || !t[key].is_object()) return std::nullopt;
+            return AxisMove{clampd(getOr(t[key], "from", 0.0), -10, 10), clampd(getOr(t[key], "to", 0.0), -10, 10)};
+        };
+        if (t.contains("zoom") && t["zoom"].is_object())
+            tf.zoom = ZoomMove{clampd(getOr(t["zoom"], "from", 1.0), ClipTransform::scaleMin, ClipTransform::scaleMax),
+                               clampd(getOr(t["zoom"], "to", 1.0), ClipTransform::scaleMin, ClipTransform::scaleMax)};
+        tf.xMove = axis("xMove");
+        tf.yMove = axis("yMove");
+        c.transform = tf;
+    }
     if (j.contains("freeze") && j["freeze"].is_boolean()) c.freeze = j["freeze"].get<bool>();
     if (j.contains("reversed") && j["reversed"].is_boolean()) c.reversed = j["reversed"].get<bool>();
     if (j.contains("captioned") && j["captioned"].is_boolean()) c.captioned = j["captioned"].get<bool>();
@@ -246,6 +265,14 @@ json clipJ(const Clip& c) {
     if (c.fadeOutCurve) j["fadeOutCurve"] = fadeStr(*c.fadeOutCurve);
     if (c.linkID) j["linkID"] = c.linkID->str();
     if (c.grade) j["grade"] = gradeJ(*c.grade);
+    if (c.transform) {
+        const ClipTransform& t = *c.transform;
+        json tj{{"scale", t.scale}, {"x", t.x}, {"y", t.y}, {"rotation", t.rotation}};
+        if (t.zoom) tj["zoom"] = json{{"from", t.zoom->from}, {"to", t.zoom->to}};
+        if (t.xMove) tj["xMove"] = json{{"from", t.xMove->from}, {"to", t.xMove->to}};
+        if (t.yMove) tj["yMove"] = json{{"from", t.yMove->from}, {"to", t.yMove->to}};
+        j["transform"] = tj;
+    }
     if (c.freeze) j["freeze"] = *c.freeze;
     if (c.reversed) j["reversed"] = *c.reversed;
     if (c.captioned) j["captioned"] = *c.captioned;

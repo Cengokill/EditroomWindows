@@ -481,9 +481,38 @@ void InspectorPanel::buildClips() {
     if (visual && visual->isTransformable()) {
         SectionMenu tm{[](Clip& c) { c.transform = ClipTransform{}; }, [](Clip& c) { c.transform.reset(); },
                        [](const Clip& c) { auto v = c.transform; return [v](Clip& t) { t.transform = v; }; }, Src::visual};
+        // Quarter turns for footage filmed sideways or upside down, and a reset.
+        auto* turnRow = new QWidget;
+        auto* turnLayout = new QHBoxLayout(turnRow);
+        turnLayout->setContentsMargins(0, 0, 0, 0);
+        auto addTurn = [this, turnLayout](const QString& label, const QString& tip, std::function<void(ClipTransform&)> change) {
+            auto* b = new QPushButton(label);
+            b->setToolTip(tip);
+            connect(b, &QPushButton::clicked, this, [this, change] {
+                applyEdit(Src::visual, [change](Clip& c) {
+                    ClipTransform& t = ensureTransform(c);
+                    change(t);
+                    if (t.isIdentity()) c.transform.reset();
+                });
+            });
+            turnLayout->addWidget(b);
+        };
+        auto quarter = [](double delta) {
+            return [delta](ClipTransform& t) {
+                double r = std::fmod(t.rotation + delta, 360.0);
+                if (r > 180) r -= 360;
+                if (r <= -180) r += 360;
+                t.rotation = r;
+            };
+        };
+        addTurn("↺ 90°", "Rotate 90° counter-clockwise", quarter(-90));
+        addTurn("↻ 90°", "Rotate 90° clockwise", quarter(90));
+        addTurn("Reset", "Back to 0°", [](ClipTransform& t) { t.rotation = 0; });
         auto* body = column({NUM("Scale", 5, 1000, 1, 0, " %", 100, Src::visual, c.transform ? c.transform->scale : 1.0, ensureTransform(c).scale = v),
                              NUM("Position X", -100, 100, 0.5, 1, " %", 100, Src::visual, c.transform ? c.transform->x : 0.0, ensureTransform(c).x = v),
                              NUM("Position Y", -100, 100, 0.5, 1, " %", 100, Src::visual, c.transform ? c.transform->y : 0.0, ensureTransform(c).y = v),
+                             NUM("Rotation", -360, 360, 1, 1, "°", 1, Src::visual, c.transform ? c.transform->rotation : 0.0, ensureTransform(c).rotation = v),
+                             turnRow,
                              check("Animate zoom", [](const Clip& c) { return c.transform && c.transform->zoom; },
                                    [](Clip& c, bool on) {
                                        auto& t = ensureTransform(c);

@@ -68,6 +68,7 @@ private:
     QWidget* content_ = nullptr;
     QVBoxLayout* layout_ = nullptr;
     QString signature_;
+    QString lastSelectionKey_;  // which clips the panel was last built for: same clips = keep the scroll position
     std::vector<std::function<void()>> refreshers_;
     bool building_ = false;
     bool refreshing_ = false;

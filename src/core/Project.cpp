@@ -132,7 +132,7 @@ double ZoomMove::at(double t, double length) const {
 }
 
 ClipTransform::At ClipTransform::at(double localT, double length) const {
-    return {zoom ? zoom->at(localT, length) : scale, xMove ? xMove->at(localT, length) : x, yMove ? yMove->at(localT, length) : y};
+    return {zoom ? zoom->at(localT, length) : scale, xMove ? xMove->at(localT, length) : x, yMove ? yMove->at(localT, length) : y, rotation};
 }
 
 std::optional<TextShadow> ClipMask::dropShadow() const {

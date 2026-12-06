@@ -484,7 +484,8 @@ void TimelineWidget::paintClip(QPainter& p, const Clip& c, const Row& r, const Q
     const MediaAsset* asset = project.asset(c.assetID);
     bool missing = asset && MediaServices::get().failed(asset->id);
     if (missing) base = QColor("#8B2E2E");
-    QRectF vis = box.intersected(QRectF(headerWidth, r.y, width() - headerWidth, r.h)).intersected(dirty_);  // what is actually repainted
+    const QRectF visFull = box.intersected(QRectF(headerWidth, r.y, width() - headerWidth, r.h));  // visible part of the clip (layout of the label)
+    QRectF vis = visFull.intersected(dirty_);  // part actually repainted: limits the filmstrip and waveform work only
     p.setPen(Qt::NoPen);
     p.setBrush(base);
     p.drawRoundedRect(box, 4, 4);
@@ -546,7 +547,7 @@ void TimelineWidget::paintClip(QPainter& p, const Clip& c, const Row& r, const Q
     }
     // Label band
     p.save();
-    p.setClipRect(vis);
+    p.setClipRect(visFull);
     p.fillRect(QRectF(box.left(), box.top(), box.width(), band), QColor(0, 0, 0, 110));
     QString label;
     if (c.kind == ClipKind::text) label = QString::fromStdString(c.text.string).replace('\n', ' ');
@@ -562,7 +563,7 @@ void TimelineWidget::paintClip(QPainter& p, const Clip& c, const Row& r, const Q
     p.setFont(QFont(font().family(), 8));
     p.setPen(Qt::white);
     QString text = label + (badges.isEmpty() ? "" : "  · " + badges.join(" · "));
-    p.drawText(QRectF(std::max(box.left(), vis.left()) + 5, box.top(), box.right() - std::max(box.left(), vis.left()) - 8, band), Qt::AlignVCenter, text);
+    p.drawText(QRectF(std::max(box.left(), visFull.left()) + 5, box.top(), box.right() - std::max(box.left(), visFull.left()) - 8, band), Qt::AlignVCenter, text);
     p.restore();
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(selected ? pal.accent : QColor(0, 0, 0, 120), selected ? 2 : 1));

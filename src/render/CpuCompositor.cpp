@@ -71,7 +71,7 @@ const std::vector<float>* bakedGrade(const ColorGrade& g) {
     thread_local std::map<std::string, std::optional<std::vector<float>>> cache;
     thread_local std::map<std::string, std::optional<CubeLut>> luts;
     char key[640];
-    std::snprintf(key, sizeof(key), "%s|%.4g|%.4g|%.4g|%.4g|%.4g|%.4g|%.4g|%.4g,%.4g|%.4g,%.4g|%.4g,%.4g|%.4g|%.4g|%.4g|%d", g.look ? g.look->c_str() : "", g.lookIntensity,
+    std::snprintf(key, sizeof(key), "%s|%.4g|%.4g|%.4g|%.4g|%.4g|%.4g|%.4g,%.4g|%.4g,%.4g|%.4g,%.4g|%.4g|%.4g|%.4g|%d", g.look ? g.look->c_str() : "", g.lookIntensity,
                   g.exposure, g.contrast, g.saturation, g.temperature, g.tint, g.shadows.x, g.shadows.y, g.midtones.x, g.midtones.y, g.highlights.x, g.highlights.y,
                   g.shadowsLevel, g.midtonesLevel, g.highlightsLevel, g.off ? 1 : 0);
     auto it = cache.find(key);
@@ -174,6 +174,39 @@ Frame CpuCompositor::render(const Project& project, double t, int width, int hei
             moved.width = width;
             moved.height = height;
             moved.rgba.assign((size_t)width * height * 4, 0);
+            if (std::abs(tf.rotation) > 1e-9) {
+                // Rotation: inverse mapping in pixel space (so a non-square canvas is not sheared), bilinear sampling.
+                const double rad = tf.rotation * 3.14159265358979323846 / 180.0;
+                const double cs = std::cos(rad), sn = std::sin(rad);
+                const double cx = width / 2.0, cy = height / 2.0;
+                for (int y = 0; y < height; ++y) {
+                    uint8_t* to = moved.pixel(0, y);
+                    for (int x = 0; x < width; ++x, to += 4) {
+                        double dx = (x + 0.5) - cx - tf.x * width, dy = (y + 0.5) - cy - tf.y * height;
+                        // clockwise on screen (y points down): the source is found by turning the other way
+                        double ux = (dx * cs + dy * sn) / scale + cx - 0.5;
+                        double uy = (-dx * sn + dy * cs) / scale + cy - 0.5;
+                        if (ux < -0.5 || uy < -0.5 || ux > width - 0.5 || uy > height - 0.5) continue;
+                        int x0 = (int)std::floor(ux), y0 = (int)std::floor(uy);
+                        double fx = ux - x0, fy = uy - y0;
+                        int x1 = std::min(width - 1, x0 + 1), y1 = std::min(height - 1, y0 + 1);
+                        x0 = std::max(0, x0);
+                        y0 = std::max(0, y0);
+                        const uint8_t* px[4] = {picture.pixel(x0, y0), picture.pixel(x1, y0), picture.pixel(x0, y1), picture.pixel(x1, y1)};
+                        const double wt[4] = {(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy};
+                        // Weighted by alpha, so the transparent bands around a letterboxed picture do not darken its edges.
+                        double sum[3] = {0, 0, 0}, alpha = 0;
+                        for (int i = 0; i < 4; ++i) {
+                            const double w = wt[i] * px[i][3];
+                            for (int k = 0; k < 3; ++k) sum[k] += px[i][k] * w;
+                            alpha += w;
+                        }
+                        if (alpha <= 0) continue;
+                        for (int k = 0; k < 3; ++k) to[k] = (uint8_t)std::lround(sum[k] / alpha);
+                        to[3] = (uint8_t)std::lround(alpha);
+                    }
+                }
+            } else
             for (int y = 0; y < height; ++y) {
                 double sy = ((y + 0.5) / height - 0.5 - tf.y) / scale + 0.5;
                 if (sy < 0 || sy >= 1) continue;
